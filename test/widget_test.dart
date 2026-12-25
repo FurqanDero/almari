@@ -4,14 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:almari/main.dart';
 
 void main() {
-  testWidgets('Take one reduces the quantity', (WidgetTester tester) async {
+    testWidgets('Tapping a medicine opens details', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: Home()));
-
-    expect(find.text('Quantity: 10'), findsOneWidget);
-
-    await tester.tap(find.text('Take one'));
-    await tester.pump();
-
-    expect(find.text('Quantity: 9'), findsOneWidget);
+    await tester.tap(find.text('Panadol'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit'), findsOneWidget);
   });
 }

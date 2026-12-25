@@ -2,133 +2,131 @@ import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const MaterialApp(home: Home()));
 
-class Home extends StatefulWidget {
-  const Home({super.key});
-  @override
-  State<Home> createState() => _HomeState();
+class Medicine {
+  const Medicine(this.name, this.expiry, this.quantity, this.person);
+  final String name, expiry, person;
+  final int quantity;
 }
 
-class _HomeState extends State<Home> {
-  final names = ['Panadol', 'Brufen', 'ORS', 'Cough syrup', 'Vitamin C'];
-  int quantity = 10;
+const medicines = [
+  Medicine('Panadol', '03/2027', 10, 'Ammi'),
+  Medicine('Brufen', '01/2027', 4, 'Abbu'),
+  Medicine('ORS', '08/2028', 6, 'Everyone'),
+];
+
+void open(BuildContext context, Widget screen) {
+  Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+}
+
+class Home extends StatelessWidget {
+  const Home({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Almari')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Text('Quantity: $quantity'),
-                const SizedBox(width: 16),
-                ElevatedButton(
-                  onPressed: quantity > 0
-                      ? () => setState(() => quantity--)
-                      : null,
-                  child: const Text('Take one'),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: () => setState(() => quantity++),
-                  child: const Text('Add one'),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              children: [
-                for (final n in names)
-                  ListTile(
-                    title: Text(n),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => DetailsScreen(name: n),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+      appBar: AppBar(
+        title: const Text('Almari'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            onPressed: () => open(context, const SettingsScreen()),
           ),
         ],
       ),
+      body: ListView(
+        children: [
+          for (final m in medicines)
+            ListTile(
+              title: Text(m.name),
+              subtitle: Text('Expires ${m.expiry}'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => open(context, DetailsScreen(medicine: m)),
+            ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          final name = await Navigator.push<String>(
-            context,
-            MaterialPageRoute(builder: (_) => const AddScreen()),
-          );
-          if (name != null) setState(() => names.add(name));
-        },
+        onPressed: () => open(context, const FormScreen()),
         child: const Icon(Icons.add),
       ),
     );
   }
 }
 
-class AddScreen extends StatefulWidget {
-  const AddScreen({super.key});
-  @override
-  State<AddScreen> createState() => _AddScreenState();
-}
-
-class _AddScreenState extends State<AddScreen> {
-  final formKey = GlobalKey<FormState>();
-  final controller = TextEditingController();
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
+class DetailsScreen extends StatelessWidget {
+  const DetailsScreen({super.key, required this.medicine});
+  final Medicine medicine;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Add medicine')),
-      body: Padding(
+      appBar: AppBar(title: Text(medicine.name)),
+      body: ListView(
         padding: const EdgeInsets.all(16),
-        child: Form(
-          key: formKey,
-          child: Column(
-            children: [
-              TextFormField(
-                controller: controller,
-                decoration: const InputDecoration(labelText: 'Name'),
-                validator: (v) => v == null || v.trim().length < 2
-                    ? 'Enter at least 2 letters'
-                    : null,
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () {
-                  if (formKey.currentState!.validate()) {
-                    Navigator.pop(context, controller.text.trim());
-                  }
-                },
-                child: const Text('Save'),
-              ),
-            ],
+        children: [
+          Text('Expires: ${medicine.expiry}'),
+          Text('Quantity: ${medicine.quantity}'),
+          Text('For: ${medicine.person}'),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => open(context, FormScreen(medicine: medicine)),
+            child: const Text('Edit'),
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
-class DetailsScreen extends StatelessWidget {
-  const DetailsScreen({super.key, required this.name});
-  final String name;
+class FormScreen extends StatelessWidget {
+  const FormScreen({super.key, this.medicine});
+  final Medicine? medicine;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(name)),
-      body: Center(child: Text('Details for $name')),
+      appBar: AppBar(
+        title: Text(medicine == null ? 'Add medicine' : 'Edit medicine'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          TextFormField(
+            initialValue: medicine?.name,
+            decoration: const InputDecoration(labelText: 'Name'),
+          ),
+          TextFormField(
+            initialValue: medicine?.expiry,
+            decoration: const InputDecoration(labelText: 'Expiry (MM/YYYY)'),
+          ),
+          TextFormField(
+            initialValue: medicine?.quantity.toString(),
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Quantity'),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(
+        children: const [
+          ListTile(title: Text('Remind me'), subtitle: Text('30 days before')),
+          ListTile(title: Text('Reminder time'), subtitle: Text('9:00 AM')),
+        ],
+      ),
     );
   }
 }
