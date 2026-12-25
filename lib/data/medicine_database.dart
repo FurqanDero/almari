@@ -28,14 +28,12 @@ class MedicineDatabase {
     return rows.map(Medicine.fromMap).toList();
   }
 
-  static Future<void> save(Medicine m) async {
+    static Future<int> save(Medicine m) async {
     final database = await db;
-    if (m.id == null) {
-      await database.insert('medicines', m.toMap());
-    } else {
-      await database.update('medicines', m.toMap(),
-          where: 'id = ?', whereArgs: [m.id]);
-    }
+    if (m.id == null) return database.insert('medicines', m.toMap());
+    await database.update('medicines', m.toMap(),
+        where: 'id = ?', whereArgs: [m.id]);
+    return m.id!;
   }
 
   static Future<void> delete(int id) async {

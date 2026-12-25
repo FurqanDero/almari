@@ -3,8 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'data/medicine_database.dart';
 import 'models/medicine.dart';
 import 'models/status.dart';
+import 'services/reminders.dart';
 
-void main() => runApp(const MaterialApp(home: Home()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Reminders.init();
+  runApp(const MaterialApp(home: Home()));
+}
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -20,6 +25,7 @@ class _HomeState extends State<Home> {
   void initState() {
     super.initState();
     load();
+    Reminders.askPermission();
   }
 
   Future<void> load() async {
@@ -122,6 +128,7 @@ class DetailsScreen extends StatelessWidget {
     );
     if (yes != true) return;
     await MedicineDatabase.delete(medicine.id!);
+    await Reminders.cancel(medicine.id!);
     if (context.mounted) Navigator.pop(context);
   }
 
@@ -190,7 +197,7 @@ class _FormScreenState extends State<FormScreen> {
 
   Future<void> save() async {
     if (!formKey.currentState!.validate()) return;
-    await MedicineDatabase.save(Medicine(
+        final medicine = Medicine(
       id: old?.id,
       name: name.text.trim(),
       expiry: expiry.text,
@@ -199,7 +206,9 @@ class _FormScreenState extends State<FormScreen> {
       lowStockAt: double.parse(low.text),
       person: person.text.trim(),
       notes: notes.text.trim(),
-    ));
+    );
+    final id = await MedicineDatabase.save(medicine);
+    await Reminders.update(medicine, id);
     if (mounted) Navigator.pop(context, true);
   }
 
@@ -258,7 +267,12 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: const Center(child: Text('Reminder settings come in Phase 5.')),
+            body: const Center(
+        child: FilledButton(
+          onPressed: Reminders.test,
+          child: Text('Test reminder in 1 minute'),
+        ),
+      ),
     );
   }
 }
