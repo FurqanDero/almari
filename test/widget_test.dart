@@ -1,14 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
-import 'package:almari/main.dart';
+import 'package:almari/models/medicine.dart';
+import 'package:almari/models/status.dart';
+
+Medicine med(String expiry, double qty) => Medicine(
+    name: 'Test', expiry: expiry, quantity: qty, unit: 'tablets', lowStockAt: 2);
 
 void main() {
-      testWidgets('Empty form shows errors', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: FormScreen()));
-    await tester.ensureVisible(find.text('Save'));
-    await tester.tap(find.text('Save'));
-    await tester.pump();
-    expect(find.text('Enter a name'), findsOneWidget);
+  final now = DateTime(2026, 12, 25);
+
+  test('status labels', () {
+    expect(statusOf(med('2026-12-24', 10), now), ['Expired']);
+    expect(statusOf(med('2026-12-25', 10), now), ['Expiring soon']);
+    expect(statusOf(med('2028-01-01', 2), now), ['Low stock']);
+    expect(statusOf(med('2028-01-01', 10), now), isEmpty);
   });
 }

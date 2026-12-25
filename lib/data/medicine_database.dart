@@ -24,7 +24,7 @@ class MedicineDatabase {
       );
 
   static Future<List<Medicine>> all() async {
-    final rows = await (await db).query('medicines', orderBy: 'name');
+    final rows = await (await db).query('medicines', orderBy: 'expiry_date,name');
     return rows.map(Medicine.fromMap).toList();
   }
 

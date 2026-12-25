@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/medicine_database.dart';
 import 'models/medicine.dart';
+import 'models/status.dart';
 
 void main() => runApp(const MaterialApp(home: Home()));
 
@@ -13,6 +14,7 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   List<Medicine> medicines = [];
+  String search = '';
 
   @override
   void initState() {
@@ -32,6 +34,10 @@ class _HomeState extends State<Home> {
 
   @override
   Widget build(BuildContext context) {
+    final shown = medicines
+        .where((m) => m.name.toLowerCase().contains(search.toLowerCase()))
+        .toList();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Almari'),
@@ -42,19 +48,41 @@ class _HomeState extends State<Home> {
           ),
         ],
       ),
-      body: medicines.isEmpty
-          ? const Center(child: Text('No medicines yet. Tap + to add one.'))
-          : ListView(
-              children: [
-                for (final m in medicines)
-                  ListTile(
-                    title: Text(m.name),
-                    subtitle: Text('Expires ${m.expiry}'),
-                    trailing: Text('${m.quantity} ${m.unit}'),
-                    onTap: () => open(DetailsScreen(medicine: m)),
-                  ),
-              ],
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextField(
+              decoration: const InputDecoration(
+                labelText: 'Search',
+                prefixIcon: Icon(Icons.search),
+              ),
+              onChanged: (v) => setState(() => search = v.trim()),
             ),
+          ),
+          Expanded(
+            child: shown.isEmpty
+                ? const Center(child: Text('No medicines found.'))
+                : ListView(
+                    children: [
+                      for (final m in shown)
+                        ListTile(
+                          title: Text(m.name),
+                          subtitle: Text([
+                            'Expires ${m.expiry}',
+                            ...statusOf(m, DateTime.now()),
+                          ].join(' • ')),
+                          trailing: Text('${m.quantity} ${m.unit}'),
+                          tileColor: statusOf(m, DateTime.now()).isEmpty
+                              ? null
+                              : Colors.orange.withValues(alpha: 0.15),
+                          onTap: () => open(DetailsScreen(medicine: m)),
+                        ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => open(const FormScreen()),
         child: const Icon(Icons.add),
